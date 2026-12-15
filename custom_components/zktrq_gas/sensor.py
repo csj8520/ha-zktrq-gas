@@ -1,4 +1,4 @@
-"""周口天然气传感器: 表读数 + 表上余额。"""
+"""周口天然气传感器: 表读数、余额、上一日/本月/本年用量与气费。"""
 from __future__ import annotations
 
 from homeassistant.components.sensor import (
@@ -15,6 +15,18 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import CONF_ACCOUNT, DOMAIN
 
+# (data_key, 名称, unique_id 后缀, device_class, state_class, 单位, 显示精度)
+SENSOR_TYPES = (
+    ("meter_base", "燃气表读数", "meter", SensorDeviceClass.GAS, SensorStateClass.TOTAL_INCREASING, UnitOfVolume.CUBIC_METERS, 2),
+    ("balance", "燃气表余额", "balance", SensorDeviceClass.MONETARY, None, "CNY", 2),
+    ("daily_amount", "上一日用气量", "daily_amount", SensorDeviceClass.GAS, None, UnitOfVolume.CUBIC_METERS, 2),
+    ("daily_fee", "上一日气费", "daily_fee", SensorDeviceClass.MONETARY, None, "CNY", 2),
+    ("month_amount", "本月用气量", "month_amount", SensorDeviceClass.GAS, SensorStateClass.TOTAL_INCREASING, UnitOfVolume.CUBIC_METERS, 2),
+    ("month_fee", "本月气费", "month_fee", SensorDeviceClass.MONETARY, SensorStateClass.TOTAL, "CNY", 2),
+    ("year_amount", "本年累计用气量", "year_amount", SensorDeviceClass.GAS, SensorStateClass.TOTAL_INCREASING, UnitOfVolume.CUBIC_METERS, 2),
+    ("year_fee", "本年累计气费", "year_fee", SensorDeviceClass.MONETARY, SensorStateClass.TOTAL, "CNY", 2),
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
@@ -27,56 +39,36 @@ async def async_setup_entry(
         manufacturer="周口天然气",
     )
     async_add_entities(
-        [
-            ZktrqGasMeterSensor(coordinator, key, device),
-            ZktrqGasBalanceSensor(coordinator, key, device),
-        ]
+        [ZktrqGasSensor(coordinator, key, device, spec) for spec in SENSOR_TYPES]
     )
 
 
-class ZktrqGasMeterSensor(CoordinatorEntity, SensorEntity):
-    """表读数 (m³), total_increasing, 可直接接入能源面板燃气来源。"""
+class ZktrqGasSensor(CoordinatorEntity, SensorEntity):
+    """按 SENSOR_TYPES 定义生成的数据点传感器。"""
 
-    _attr_device_class = SensorDeviceClass.GAS
-    _attr_state_class = SensorStateClass.TOTAL_INCREASING
-    _attr_native_unit_of_measurement = UnitOfVolume.CUBIC_METERS
-    _attr_suggested_display_precision = 2
-
-    def __init__(self, coordinator, key: str, device: DeviceInfo) -> None:
+    def __init__(self, coordinator, key: str, device: DeviceInfo, spec: tuple) -> None:
         super().__init__(coordinator)
-        self._attr_unique_id = f"{DOMAIN}_{key}_meter"
-        self._attr_name = "燃气表读数"
+        data_key, name, suffix, device_class, state_class, unit, precision = spec
+        self._data_key = data_key
+        self._attr_unique_id = f"{DOMAIN}_{key}_{suffix}"
+        self._attr_name = name
         self._attr_device_info = device
+        self._attr_device_class = device_class
+        self._attr_state_class = state_class
+        self._attr_native_unit_of_measurement = unit
+        self._attr_suggested_display_precision = precision
 
     @property
     def native_value(self):
-        return self.coordinator.data["meter_base"]
+        return self.coordinator.data.get(self._data_key)
 
     @property
     def extra_state_attributes(self):
+        if self._data_key != "meter_base":
+            return None
         data = self.coordinator.data
         return {
-            "日用量": data.get("daily_amount"),
-            "日费用": data.get("daily_fee"),
-            "上报时间": data.get("report_time"),
             "表号": data.get("meternumber"),
             "表型": data.get("brand"),
+            "上报时间": data.get("report_time"),
         }
-
-
-class ZktrqGasBalanceSensor(CoordinatorEntity, SensorEntity):
-    """表上余额 (预付费金额)。"""
-
-    _attr_device_class = SensorDeviceClass.MONETARY
-    _attr_native_unit_of_measurement = "CNY"
-    _attr_suggested_display_precision = 2
-
-    def __init__(self, coordinator, key: str, device: DeviceInfo) -> None:
-        super().__init__(coordinator)
-        self._attr_unique_id = f"{DOMAIN}_{key}_balance"
-        self._attr_name = "燃气表余额"
-        self._attr_device_info = device
-
-    @property
-    def native_value(self):
-        return self.coordinator.data["balance"]

@@ -88,20 +88,45 @@ class ZktrqGasApi:
         return rows[0]
 
     def get(self) -> dict[str, Any]:
-        """拉取表读数、余额和最近一天用量。"""
+        """拉取表读数、余额、上一日/本月/本年用量与气费。
+
+        明细接口按日返回系统结算记录 (f_oughtamount 日用量, f_oughtfee 日费用),
+        取当年开始的全部记录做累加, 最新一条即上一日结算。
+        """
         m = self._meter_row()
-        details = self._post(
-            "sql/searchUserHandPlanDetailToNew?pageNo=1&pageSize=1",
-            {"data": {"f_user_id": m["f_user_id"], "startDate": f"{date.today().year - 1}-1-1"}},
+        today = date.today()
+        rows = self._post(
+            "sql/searchUserHandPlanDetailToNew?pageNo=1&pageSize=1000",
+            {"data": {"f_user_id": m["f_user_id"], "startDate": f"{today.year}-1-1"}},
         )
-        d = details[0] if details else {}
+        latest = rows[0] if rows else {}
+        year_amount = year_fee = month_amount = month_fee = 0.0
+        for r in rows:
+            parts = str(r.get("f_input_date") or "").split("-")
+            try:
+                row_year, row_month = int(parts[0]), int(parts[1])
+            except (IndexError, ValueError):
+                continue
+            if row_year != today.year:
+                continue
+            amount = float(r.get("f_oughtamount") or 0)
+            fee = float(r.get("f_oughtfee") or 0)
+            year_amount += amount
+            year_fee += fee
+            if row_month == today.month:
+                month_amount += amount
+                month_fee += fee
         return {
-            "user_name": d.get("f_user_name"),
+            "user_name": latest.get("f_user_name"),
             "meternumber": m.get("f_meternumber"),
             "brand": m.get("f_meter_brand"),
             "meter_base": m.get("f_meter_base"),
             "balance": m.get("f_balance_amount"),
-            "daily_amount": d.get("f_oughtamount"),
-            "daily_fee": d.get("f_oughtfee"),
-            "report_time": d.get("f_input_date"),
+            "daily_amount": latest.get("f_oughtamount"),
+            "daily_fee": latest.get("f_oughtfee"),
+            "report_time": latest.get("f_input_date"),
+            "month_amount": round(month_amount, 2),
+            "month_fee": round(month_fee, 2),
+            "year_amount": round(year_amount, 2),
+            "year_fee": round(year_fee, 2),
         }
