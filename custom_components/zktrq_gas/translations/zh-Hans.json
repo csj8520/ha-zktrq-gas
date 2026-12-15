@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "周口天然气",
+        "description": "输入燃气用户编号（f_userinfo_id）。绑定微信公众号「周口天然气」后，在「综合查询」页面可见；也可从抄表缴费单上获取。",
+        "data": {
+          "userinfo_id": "用户编号"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "连接燃气公司服务器失败",
+      "invalid_id": "用户编号不存在或未绑定微信"
+    },
+    "abort": {
+      "already_configured": "该用户编号已配置"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Zhoukou Gas",
+        "description": "Enter the gas customer ID (f_userinfo_id). It is shown in the WeChat official account \"周口天然气\" under 综合查询 after binding your meter.",
+        "data": {
+          "userinfo_id": "Customer ID"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_id": "Customer ID not found or not bound to WeChat"
+    },
+    "abort": {
+      "already_configured": "This customer ID is already configured"
+    }
+  }
+}
