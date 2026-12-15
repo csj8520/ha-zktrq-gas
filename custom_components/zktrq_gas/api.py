@@ -29,6 +29,20 @@ def _unpad(raw: bytes) -> bytes:
     return raw[:-raw[-1]]
 
 
+def _time_of_day(value: Any) -> int | None:
+    """取 'YYYY-M-D HH:MM:SS' 的时刻部分, 转为当日分钟数; 解析失败返回 None。"""
+    parts = str(value or "").split(" ")
+    if len(parts) < 2:
+        return None
+    hms = parts[1].split(":")
+    if len(hms) < 2:
+        return None
+    try:
+        return int(hms[0]) * 60 + int(hms[1])
+    except ValueError:
+        return None
+
+
 class ZktrqGasApi:
     """account 支持三种形态: 表具编号 / f_userinfo_id / 微信 openid。"""
 
@@ -88,10 +102,10 @@ class ZktrqGasApi:
         return rows[0]
 
     def get(self) -> dict[str, Any]:
-        """拉取表读数、余额、上一日/本月/本年用量与气费。
+        """拉取表读数、余额、上一日/本月/本年用量与气费、上游上报时间。
 
-        明细接口按日返回系统结算记录 (f_oughtamount 日用量, f_oughtfee 日费用),
-        取当年开始的全部记录做累加, 最新一条即上一日结算。
+        明细接口按日返回系统结算记录 (f_oughtamount 日用量, f_oughtfee 日费用,
+        f_input_date 为上游入库时间), 取当年开始的全部记录做累加, 最新一条即上一日结算。
         """
         m = self._meter_row()
         today = date.today()
@@ -116,6 +130,18 @@ class ZktrqGasApi:
             if row_month == today.month:
                 month_amount += amount
                 month_fee += fee
+        # 最近 7 天上报时刻的中位数, 供"上报后自动补拉"定闹钟
+        times = sorted(
+            t
+            for t in (_time_of_day(r.get("f_input_date")) for r in rows[:7])
+            if t is not None
+        )
+        median_time = times[len(times) // 2] if times else None
+        report_median_time = (
+            f"{median_time // 60:02d}:{median_time % 60:02d}"
+            if median_time is not None
+            else None
+        )
         return {
             "user_name": latest.get("f_user_name"),
             "meternumber": m.get("f_meternumber"),
@@ -125,6 +151,7 @@ class ZktrqGasApi:
             "daily_amount": latest.get("f_oughtamount"),
             "daily_fee": latest.get("f_oughtfee"),
             "report_time": latest.get("f_input_date"),
+            "report_median_time": report_median_time,
             "month_amount": round(month_amount, 2),
             "month_fee": round(month_fee, 2),
             "year_amount": round(year_amount, 2),

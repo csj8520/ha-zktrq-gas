@@ -16,5 +16,22 @@
     "abort": {
       "already_configured": "该编号已配置"
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "周口天然气 设置",
+        "data": {
+          "update_interval_hours": "更新间隔（小时）",
+          "catch_up": "上报后自动补拉",
+          "catch_up_delay_minutes": "补拉延时（分钟）"
+        },
+        "data_description": {
+          "update_interval_hours": "常规轮询间隔，范围 2–24 小时。",
+          "catch_up": "每天在燃气表上报时刻（最近 7 天中位数）之后自动刷新一次。",
+          "catch_up_delay_minutes": "上报时刻之后的等待时长，用于等上游数据入库；未取到会自动重试。"
+        }
+      }
+    }
   }
 }

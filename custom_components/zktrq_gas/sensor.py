@@ -1,5 +1,7 @@
-"""周口天然气传感器: 表读数、余额、上一日/本月/本年用量与气费。"""
+"""周口天然气传感器: 表读数、余额、用量气费、数据更新时间。"""
 from __future__ import annotations
+
+from datetime import datetime
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -12,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .const import CONF_ACCOUNT, DOMAIN
 
@@ -25,7 +28,18 @@ SENSOR_TYPES = (
     ("month_fee", "本月气费", "month_fee", SensorDeviceClass.MONETARY, SensorStateClass.TOTAL, "CNY", 2),
     ("year_amount", "本年累计用气量", "year_amount", SensorDeviceClass.GAS, SensorStateClass.TOTAL_INCREASING, UnitOfVolume.CUBIC_METERS, 2),
     ("year_fee", "本年累计气费", "year_fee", SensorDeviceClass.MONETARY, SensorStateClass.TOTAL, "CNY", 2),
+    ("report_time", "数据更新时间", "report_time", SensorDeviceClass.TIMESTAMP, None, None, None),
 )
+
+
+def _parse_upstream_time(value: str) -> datetime | None:
+    """把上游 'YYYY-M-D HH:MM:SS' 文本解析为带本地时区的时间。"""
+    try:
+        return datetime.strptime(value, "%Y-%m-%d %H:%M:%S").replace(
+            tzinfo=dt_util.DEFAULT_TIME_ZONE
+        )
+    except (TypeError, ValueError):
+        return None
 
 
 async def async_setup_entry(
@@ -60,7 +74,10 @@ class ZktrqGasSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def native_value(self):
-        return self.coordinator.data.get(self._data_key)
+        raw = self.coordinator.data.get(self._data_key)
+        if raw is not None and self._attr_device_class == SensorDeviceClass.TIMESTAMP:
+            return _parse_upstream_time(raw)
+        return raw
 
     @property
     def extra_state_attributes(self):
@@ -70,5 +87,4 @@ class ZktrqGasSensor(CoordinatorEntity, SensorEntity):
         return {
             "表号": data.get("meternumber"),
             "表型": data.get("brand"),
-            "上报时间": data.get("report_time"),
         }

@@ -16,5 +16,22 @@
     "abort": {
       "already_configured": "This account is already configured"
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "update_interval_hours": "Update interval (hours)",
+          "catch_up": "Catch-up after daily report",
+          "catch_up_delay_minutes": "Catch-up delay (minutes)"
+        },
+        "data_description": {
+          "update_interval_hours": "Regular polling interval, 2–24 hours.",
+          "catch_up": "Refresh once daily shortly after the meter's report time (median of the last 7 days).",
+          "catch_up_delay_minutes": "Wait this long after the report time before refreshing; retries automatically if the data is not there yet."
+        }
+      }
+    }
   }
 }
