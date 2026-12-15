@@ -13,7 +13,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .api import ZktrqGasApi, ZktrqGasError
-from .const import CONF_USERINFO_ID, DOMAIN
+from .const import CONF_ACCOUNT, DOMAIN
 
 PLATFORMS = [Platform.SENSOR]
 SCAN_INTERVAL = timedelta(hours=6)
@@ -21,7 +21,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    api = ZktrqGasApi(entry.data[CONF_USERINFO_ID])
+    api = ZktrqGasApi(entry.data[CONF_ACCOUNT])
 
     async def async_update_data():
         try:
@@ -39,7 +39,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_config_entry_first_refresh()
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
-    await hass.config_entries.async_forward_platforms(entry, PLATFORMS)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
