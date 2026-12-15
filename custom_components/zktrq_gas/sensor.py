@@ -13,23 +13,23 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_USERINFO_ID, DOMAIN
+from .const import CONF_ACCOUNT, DOMAIN
 
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     coordinator = hass.data[DOMAIN][entry.entry_id]
-    userinfo_id = entry.data[CONF_USERINFO_ID]
+    key = coordinator.data.get("meternumber") or entry.data[CONF_ACCOUNT]
     device = DeviceInfo(
-        identifiers={(DOMAIN, userinfo_id)},
+        identifiers={(DOMAIN, key)},
         name="周口燃气表",
         manufacturer="周口天然气",
     )
     async_add_entities(
         [
-            ZktrqGasMeterSensor(coordinator, userinfo_id, device),
-            ZktrqGasBalanceSensor(coordinator, userinfo_id, device),
+            ZktrqGasMeterSensor(coordinator, key, device),
+            ZktrqGasBalanceSensor(coordinator, key, device),
         ]
     )
 
@@ -42,9 +42,9 @@ class ZktrqGasMeterSensor(CoordinatorEntity, SensorEntity):
     _attr_native_unit_of_measurement = UnitOfVolume.CUBIC_METERS
     _attr_suggested_display_precision = 2
 
-    def __init__(self, coordinator, userinfo_id: str, device: DeviceInfo) -> None:
+    def __init__(self, coordinator, key: str, device: DeviceInfo) -> None:
         super().__init__(coordinator)
-        self._attr_unique_id = f"{DOMAIN}_{userinfo_id}_meter"
+        self._attr_unique_id = f"{DOMAIN}_{key}_meter"
         self._attr_name = "燃气表读数"
         self._attr_device_info = device
 
@@ -71,9 +71,9 @@ class ZktrqGasBalanceSensor(CoordinatorEntity, SensorEntity):
     _attr_native_unit_of_measurement = "CNY"
     _attr_suggested_display_precision = 2
 
-    def __init__(self, coordinator, userinfo_id: str, device: DeviceInfo) -> None:
+    def __init__(self, coordinator, key: str, device: DeviceInfo) -> None:
         super().__init__(coordinator)
-        self._attr_unique_id = f"{DOMAIN}_{userinfo_id}_balance"
+        self._attr_unique_id = f"{DOMAIN}_{key}_balance"
         self._attr_name = "燃气表余额"
         self._attr_device_info = device
 

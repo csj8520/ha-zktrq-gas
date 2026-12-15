@@ -3,18 +3,18 @@
     "step": {
       "user": {
         "title": "周口天然气",
-        "description": "输入燃气用户编号（f_userinfo_id）。绑定微信公众号「周口天然气」后，在「综合查询」页面可见；也可从抄表缴费单上获取。",
+        "description": "填写表具编号（燃气表铭牌或公众号「综合查询」页面可见，形如 03xxxxxxxxxx），或微信 openid（公众号打开页面后浏览器地址中的 openid 参数）。",
         "data": {
-          "userinfo_id": "用户编号"
+          "account": "表具编号 / 微信 openid"
         }
       }
     },
     "error": {
       "cannot_connect": "连接燃气公司服务器失败",
-      "invalid_id": "用户编号不存在或未绑定微信"
+      "invalid_id": "编号不存在或微信未绑定燃气户"
     },
     "abort": {
-      "already_configured": "该用户编号已配置"
+      "already_configured": "该编号已配置"
     }
   }
 }
